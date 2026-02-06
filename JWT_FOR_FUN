@@ -1,0 +1,74 @@
+
+
+// step: 1 import necessary modules
+
+const express = require('express');
+const jwt = require('jsonwebtoken')
+
+const app = express();
+
+// step 2: Secret key to sign the JWT
+const SECRET_KEY = 'your_secret_key'
+app.use(express.json())
+
+// step 3: Simulate user Database
+const fakeUser = {
+    id: 1,
+    username: 'user',
+    password: '1234'
+}
+
+// step 4 :login route - returns JWT if credentials are valid
+
+app.post('/login', (req, res) => {
+    const { username, password } = req.body;
+
+    // step 5: validation user 
+    if (username === fakeUser.username && password === fakeUser.password) {
+        // step 6 : Create token payload
+        const payload = { id: fakeUser.id, username: fakeUser.username }
+
+        // step 7: Sign and return token (expirreas in 1 hour)
+        const token = jwt.sign(payload, SECRET_KEY, { expiresIn: '1h' })
+
+        res.json({ token })
+    } else {
+        res.status(401).json({ msg: 'Invalid credentials' })
+    }
+
+})
+
+// step 8: Middleware to verify JWT
+const verifyToken = (req, res, next) => {
+    // step 9: Get token from Authorization header : "Bearer <token"
+    const bearerHeader = req.headers['authorization '];
+
+    if (typeof bearerHeader !== 'undefined') {
+        const token = bearerHeader.split(' ')[1];
+        // step 10: verify token 
+        jwt.verify(token, SECRET_KEY, (err, decode) => {
+            if (err) {
+                return res.status(403).json({
+                    msg: "Invalid"
+                })
+            } else {
+                // step 11: Attach user info to request 
+                req.user = decode;
+                next();
+            }
+        })
+    } else {
+        res.status(403).json({ msg: 'token not provided' })
+    }
+}
+
+// step 12: Protected route - requires valid jwt
+app.get('/protected', verifyToken, (req, res) => {
+    res.json({
+        msg: 'Access grantted to protected route', user: req.user
+    })
+})
+// step 13: Start server 
+app.listen(3000, () => {
+    console.log('Server on port: ', 3000)
+})
